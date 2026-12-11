@@ -1,20 +1,23 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="stagg-ekg-pro: control your Fellow Stagg EKG Pro over Wi-Fi. Ask Claude, run a script or set a routine; your kettle does the rest, safely. Live temperature, heat to the degree, every setting, safety checks." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/matthewzammit/stagg-ekg-pro/main/assets/banner-dark.png">
+  <img src="https://raw.githubusercontent.com/matthewzammit/stagg-ekg-pro/main/assets/banner-light.png" alt="stagg-ekg-pro: control your Fellow Stagg EKG Pro over Wi-Fi. Ask Claude, run a script or set a routine; your kettle does the rest, safely. Live temperature, heat to the degree, every setting, safety checks." width="100%">
 </picture>
 
 # stagg-ekg-pro
 
-**Control your Fellow Stagg EKG Pro kettle over Wi-Fi from Python or the command line, with safety
-checks built in.**
+**Control your Fellow Stagg EKG Pro over your own Wi-Fi.**
 
-Read the water temperature, change every setting, and heat to a temperature from Python or the
-command line, without the cloud or the Fellow app. Built so it can't crash the kettle, won't start
-it off its base, and switches it off if it runs dry.
+Have water at 94 °C for your pour-over without walking to the kettle. Ask Claude, run a script, or
+start it from a routine. See the water temperature, change every setting and switch it off, all
+on your home network, without the cloud or the Fellow app.
 
-> Not affiliated with or endorsed by Fellow Industries. This uses an undocumented local interface
-> that a firmware update could change. Read [docs/SAFETY.md](docs/SAFETY.md) before automating a
-> heating appliance.
+It's made for a kettle, so safety comes first. It won't heat the kettle when it's off its base, and
+it switches the kettle off if someone lifts it or it runs dry. It also sends requests slowly enough
+not to crash it.
+
+> Not affiliated with or endorsed by Fellow Industries. It uses commands Fellow doesn't publish, so
+> a firmware update could break it. Read [docs/SAFETY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md) before you automate a
+> kettle.
 
 ## Contents
 
@@ -34,25 +37,25 @@ it off its base, and switches it off if it runs dry.
 
 | | |
 |---|---|
-| **Read** | Water temperature, target, state (off, heating, hold, no water…), whether it's on its base, heater output, uptime, firmware version |
-| **Heat** | Heat to a temperature with a watchdog that switches off if anything looks wrong; switch off |
-| **Settings** | Target temperature, units (°C/°F), hold time, pre-boil, chime volume, altitude, clock time and display, language; disable the schedule |
-| **Estimate** | Roughly how much water was heated, from the heating rate |
-| **Test without a kettle** | A simulated kettle that speaks the same protocol, models water, lifting and running dry |
+| **See** | Water temperature, target, what it's doing (off, heating, holding, no water), whether it's on its base, firmware version, heater output and uptime |
+| **Heat** | Heat to the exact degree and watch it the whole way. It switches off if anything looks wrong. |
+| **Settings** | Target temperature, °C or °F, hold time, pre-boil, chime volume, altitude, clock and clock style, language. You can also turn off the schedule. |
+| **Water** | A rough idea of how much water you heated, and whether there's likely still water in it |
+| **Claude** | Ask in plain words from Claude Code or Claude Desktop |
+| **Test without a kettle** | A pretend kettle on your computer that behaves like the real one, including lifting and running dry |
 
-Every change is read back from the kettle to confirm it took effect.
+After every change, it reads the kettle again to check the change stuck.
 
 ## Home Assistant
 
-**Coming soon:** a Home Assistant integration built on this library, installable through HACS, with
-two dashboard cards: one with every control, and a simple one that looks like the kettle's own
-screen.
+**Coming soon.** A Home Assistant integration you can install through HACS, with two dashboard
+cards: one with every control, and a simple one that looks like the kettle's own screen.
 
 In the meantime, [stagg-ekg-plus-ha](https://github.com/bramboe/stagg-ekg-plus-ha) by Bram Boersma
 is a good local integration for the EKG Pro over Wi-Fi or Bluetooth, and it's actively maintained.
 [StaggAssistant](https://github.com/fabiankirchen/staggassistant) is another Wi-Fi option. Both
 install through HACS as custom repositories. Neither is part of this project, and their safety
-checks differ from the ones described here.
+checks are different from this library's.
 
 ## Install
 
@@ -195,18 +198,18 @@ Main API:
 | `set_target`, `set_units`, `set_hold`, `set_pre_boil`, `set_chime`, `set_altitude`, `set_clock`, `sync_clock`, `set_clock_mode`, `set_language` | Each returns the confirmed `Settings` |
 | `disable_schedule()` | Turn off scheduled heating |
 | `watch(interval)` | Async iterator of `Status` |
-| `water.state` / `water.estimate_l` | Best guess at whether there is water: `present`, `unknown` or `likely_empty` ([how](docs/SAFETY.md#water)) |
+| `water.state` / `water.estimate_l` | Best guess at whether there is water: `present`, `unknown` or `likely_empty` ([how](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md#water)) |
 
 Errors: `SafetyError` (refused, nothing sent), `SafetyStop` (stopped mid-heat, kettle switched off),
 `CommandUncertainError` (sent but not confirmed; not retried), `LostContactError` (stopped answering
 mid-heat for 30 s; the kettle may still be heating), `KettleConnectionError`,
 `InvalidResponseError`, `UnsupportedFirmwareError`. All inherit from `KettleError`.
 
-More in [examples/](examples/).
+More in [examples/](https://github.com/matthewzammit/stagg-ekg-pro/tree/main/examples/).
 
 ## Safety
 
-In short ([full details](docs/SAFETY.md)):
+In short ([full details](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md)):
 
 - **Won't crash the kettle:** one request at a time, at least a second apart.
 - **Won't start off the base, out of water, or in a fault state.**
@@ -222,18 +225,18 @@ In short ([full details](docs/SAFETY.md)):
 
 Tested on the **Stagg EKG Pro, firmware 1.2.28**. The Corvo EKG Pro and Studio Editions share the
 same base and likely work but are untested. The Bluetooth-only EKG+ is not compatible. Details and
-how to report another model: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+how to report another model: [docs/COMPATIBILITY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/COMPATIBILITY.md).
 
 ## Documentation
 
 | | |
 |---|---|
-| [docs/PROTOCOL.md](docs/PROTOCOL.md) | The kettle's local protocol: endpoints, the settings record byte by byte, states, firmware generations, Bluetooth |
-| [docs/SAFETY.md](docs/SAFETY.md) | What the library guarantees and what it can't |
-| [docs/SECURITY.md](docs/SECURITY.md) | The kettle's (lack of) security, and how to protect it |
-| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Models and firmware |
-| [docs/research/](docs/research/) | Raw research notes on the projects this builds on |
-| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [docs/PROTOCOL.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/PROTOCOL.md) | The kettle's local protocol: endpoints, the settings record byte by byte, states, firmware generations, Bluetooth |
+| [docs/SAFETY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md) | What the library guarantees and what it can't |
+| [docs/SECURITY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SECURITY.md) | The kettle's (lack of) security, and how to protect it |
+| [docs/COMPATIBILITY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/COMPATIBILITY.md) | Models and firmware |
+| [docs/research/](https://github.com/matthewzammit/stagg-ekg-pro/tree/main/docs/research/) | Raw research notes on the projects this builds on |
+| [CHANGELOG.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/CHANGELOG.md) | Release history |
 
 ## Development
 
@@ -246,7 +249,7 @@ python -m stagg_ekg_pro.fake --port 8080 --water 0.6   # a fake kettle to develo
 stagg-ekg --host 127.0.0.1:8080 status
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/CONTRIBUTING.md).
 
 ## Credits
 
@@ -257,9 +260,9 @@ This library stands on reverse-engineering work by
 [tomtastic](https://github.com/tomtastic/homebridge-stagg-ekg-pro/wiki),
 [Willmac16](https://github.com/Willmac16/homebridge-kettle) and the contributors to the
 [Home Assistant forum thread](https://community.home-assistant.io/t/ble-reverse-engineering-a-fellow-stagg-ekg-pro-kettle/863026).
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+See [THIRD_PARTY_NOTICES.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/THIRD_PARTY_NOTICES.md).
 
 ## License
 
-[MIT](LICENSE). "Fellow", "Stagg" and "EKG" are trademarks of Fellow Industries, used here only to
+[MIT](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/LICENSE). "Fellow", "Stagg" and "EKG" are trademarks of Fellow Industries, used here only to
 describe compatibility.
