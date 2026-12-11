@@ -1,21 +1,35 @@
 name: Publish to PyPI
 
 # Runs when a GitHub release is published. Uses PyPI trusted publishing: no tokens are stored.
+# It can also be run by hand for an existing tag (Actions → Publish to PyPI → Run workflow), for
+# example to retry when Sigstore, which records the signed build provenance, is down.
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish, e.g. v0.1.1"
+        required: true
+      attestations:
+        description: "Record signed build provenance (needs Sigstore to be up)"
+        type: boolean
+        default: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - uses: astral-sh/setup-uv@v6
       - name: Check the release tag matches the package version
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
-          test "${{ github.event.release.tag_name }}" = "v$version" || {
-            echo "Tag ${{ github.event.release.tag_name }} doesn't match version $version"; exit 1; }
+          test "$TAG" = "v$version" || { echo "Tag $TAG doesn't match version $version"; exit 1; }
       - run: uv build
       - uses: actions/upload-artifact@v4
         with:
@@ -36,3 +50,5 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: ${{ github.event_name == 'release' || inputs.attestations }}
