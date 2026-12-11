@@ -89,6 +89,9 @@ limits = WatchdogLimits(
 await kettle.heat(85, limits=limits)
 ```
 
+With the default 3 °C/s, a 1200 W kettle trips as "too fast" below roughly 0.1 L of water, so a
+nearly empty kettle is treated the same as an empty one.
+
 Loosen these only if you understand why: they are the only protection the library can add on top of
 the kettle's own.
 
@@ -109,5 +112,7 @@ on to 85 °C and held, as designed by its firmware. The retry and `LostContactEr
 added in response and is covered by the simulator tests; it hasn't been exercised on the real kettle
 yet. A second run (40 °C towards 85 °C) was switched off from another program at 58.5 °C to test
 stopping: the kettle went to `S_Off` at once, and `heat()` reported it as switched off before
-reaching the target, peaking at about 1.4 °C/s with the watchdog quiet. The empty-kettle case is
-tested only in the simulator, deliberately.
+reaching the target, peaking at about 1.4 °C/s with the watchdog quiet. A third run went all the
+way: 39 °C to 85.8 °C in 52 s with very little water in the kettle (about 0.13 L by the estimate),
+peaking at 2.15 °C/s, then holding. The empty-kettle case is tested only in the simulator,
+deliberately.
