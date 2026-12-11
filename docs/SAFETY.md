@@ -107,4 +107,7 @@ address and stopped answering at the old one.
 That run predates the lost-contact handling: `heat()` ended with a timeout error while the kettle went
 on to 85 °C and held, as designed by its firmware. The retry and `LostContactError` behaviour was
 added in response and is covered by the simulator tests; it hasn't been exercised on the real kettle
-yet. The empty-kettle case is tested only in the simulator, deliberately.
+yet. A second run (40 °C towards 85 °C) was switched off from another program at 58.5 °C to test
+stopping: the kettle went to `S_Off` at once, and `heat()` reported it as switched off before
+reaching the target, peaking at about 1.4 °C/s with the watchdog quiet. The empty-kettle case is
+tested only in the simulator, deliberately.

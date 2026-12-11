@@ -119,9 +119,14 @@ def build_server(kettle_factory: Callable[[], Kettle], limits: WatchdogLimits | 
         err = task.exception()
         if err is None:
             result = task.result()
+            temp = result.status.temperature_c
+            if result.reached:
+                message = f"Reached {temp:.1f} °C in {result.seconds:.0f} s."
+            else:
+                message = f"Switched off at {temp:.1f} °C, before reaching the target."
             last_heat.update(
-                state="reached",
-                message=f"Reached {result.status.temperature_c:.1f} °C in {result.seconds:.0f} s.",
+                state="reached" if result.reached else "switched_off",
+                message=message,
                 water_estimate_l=result.water_estimate_l,
             )
         elif isinstance(err, SafetyStop):

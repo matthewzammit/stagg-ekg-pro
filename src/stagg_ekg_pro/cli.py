@@ -95,7 +95,12 @@ async def _run(args: argparse.Namespace) -> int:
                 on_update=lambda s: print(f"  {s.temperature_c:5.1f} °C  {s.raw_state}", flush=True),
             )
             est = f", about {result.water_estimate_l:.1f} L of water" if result.water_estimate_l else ""
-            print(f"Reached {result.status.temperature_c:.1f} °C in {result.seconds:.0f} s{est}")
+            temp, secs = result.status.temperature_c, result.seconds
+            if result.reached:
+                print(f"Reached {temp:.1f} °C in {secs:.0f} s{est}")
+            else:
+                target = result.status.target_c
+                print(f"Switched off at {temp:.1f} °C after {secs:.0f} s, before reaching {target:.0f} °C")
         elif args.command == "watch":
             async for s in kettle.watch(args.interval):
                 temp = f"{s.temperature_c:5.1f} °C" if s.temperature_c is not None else "  off base"

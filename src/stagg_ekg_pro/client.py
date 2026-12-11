@@ -47,6 +47,9 @@ class HeatResult:
     seconds: float
     peak_rate_c_per_s: float
     water_estimate_l: float | None
+    reached: bool = True
+    """False if the kettle was switched off (by its button, the app, or another program) before it
+    reached the target."""
 
 
 class Kettle:
@@ -268,16 +271,15 @@ class Kettle:
                 raise SafetyStop(reason, message, current)
             elapsed = time.monotonic() - started_at
             assert current.temperature_c is not None
-            if (
-                current.holding
-                or current.temperature_c >= current.target_c - 0.5
-                or (current.state is State.OFF and elapsed > STATE_CHANGE_TIMEOUT_S)
-            ):
+            reached = current.holding or current.temperature_c >= current.target_c - 0.5
+            switched_off = current.state is State.OFF and elapsed > STATE_CHANGE_TIMEOUT_S
+            if reached or switched_off:
                 result = HeatResult(
                     status=current,
                     seconds=elapsed,
                     peak_rate_c_per_s=watchdog.peak_rate_c_per_s,
                     water_estimate_l=estimate_water_litres(watchdog.peak_rate_c_per_s),
+                    reached=reached,
                 )
                 self.water.heated(result.water_estimate_l)
                 return result

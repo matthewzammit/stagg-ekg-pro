@@ -45,6 +45,7 @@ async def test_invalid_settings_never_reach_the_kettle(client, fake, method, val
 
 async def test_heat_to_target(client, fake):
     result = await client.heat(50, limits=WatchdogLimits(max_rise_c_per_s=1000))
+    assert result.reached
     assert result.status.temperature_c >= 49.5
     assert fake.state in ("S_Hold", "S_Heat")
 
@@ -64,6 +65,17 @@ async def test_dry_kettle_is_stopped(fake):
             await client.heat(90)
     assert stop.value.reason in {"too_fast", "no_water"}
     assert fake.state in ("S_Off", "S_NoWater")
+
+
+async def test_switching_off_mid_heat_is_not_reported_as_reached(client, fake):
+    # Seen on the real kettle: switched off from elsewhere at 58 °C on the way to 85 °C.
+    def switch_off(status):
+        if status.temperature_c >= 30:
+            fake.state = "S_Off"
+
+    result = await client.heat(85, limits=WatchdogLimits(max_rise_c_per_s=1000), on_update=switch_off)
+    assert not result.reached
+    assert result.status.temperature_c < 84
 
 
 async def test_lifting_mid_heat_stops(client, fake):
