@@ -14,6 +14,7 @@ it off its base, and switches it off if it runs dry.
 ## Contents
 
 - [What it can do](#what-it-can-do)
+- [Home Assistant](#home-assistant)
 - [Install](#install)
 - [Command line](#command-line)
 - [Python](#python)
@@ -34,6 +35,18 @@ it off its base, and switches it off if it runs dry.
 | **Test without a kettle** | A simulated kettle that speaks the same protocol, models water, lifting and running dry |
 
 Every change is read back from the kettle to confirm it took effect.
+
+## Home Assistant
+
+**Coming soon:** a Home Assistant integration built on this library, installable through HACS, with
+two dashboard cards: one with every control, and a simple one that looks like the kettle's own
+screen.
+
+In the meantime, [stagg-ekg-plus-ha](https://github.com/bramboe/stagg-ekg-plus-ha) by Bram Boersma
+is a good local integration for the EKG Pro over Wi-Fi or Bluetooth, and it's actively maintained.
+[StaggAssistant](https://github.com/fabiankirchen/staggassistant) is another Wi-Fi option. Both
+install through HACS as custom repositories. Neither is part of this project, and their safety
+checks differ from the ones described here.
 
 ## Install
 
