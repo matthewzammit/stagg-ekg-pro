@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
+  <img src="assets/banner-light.png" alt="stagg-ekg-pro: control your Fellow Stagg EKG Pro over Wi-Fi. Ask Claude, run a script or set a routine; your kettle does the rest, safely. Live temperature, heat to the degree, every setting, safety checks." width="100%">
+</picture>
+
 # stagg-ekg-pro
 
 **Control your Fellow Stagg EKG Pro kettle over Wi-Fi from Python or the command line, with safety
