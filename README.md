@@ -63,11 +63,7 @@ checks are different from this library's.
 pip install stagg-ekg-pro
 ```
 
-Not on PyPI yet: until then, install from this repository:
-
-```bash
-pip install "git+https://github.com/matthewzammit/stagg-ekg-pro"
-```
+Add `[mcp]` (`pip install "stagg-ekg-pro[mcp]"`) for the Claude Desktop server.
 
 Requires Python 3.12+ and a kettle on firmware 1.2.26 or newer that's connected to your Wi-Fi (set
 up once with the Fellow app).
@@ -132,7 +128,7 @@ config file (Settings → Developer → Edit Config), with your kettle's IP addr
     "kettle": {
       "command": "uvx",
       "args": [
-        "--from", "stagg-ekg-pro[mcp] @ git+https://github.com/matthewzammit/stagg-ekg-pro",
+        "--from", "stagg-ekg-pro[mcp]",
         "stagg-ekg-mcp"
       ],
       "env": { "STAGG_EKG_HOST": "192.168.1.50" }
