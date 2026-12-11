@@ -14,6 +14,7 @@ library does to prevent that, what it cannot do, and what you should add yoursel
 | **Losing contact mid-heat** | If the kettle stops answering while `heat()` is watching (for example, it rejoins Wi-Fi and gets a new address), `heat()` keeps retrying for 30 s and carries on if it comes back. If not, it raises `LostContactError` with the last reading: the kettle may still be heating, and only its own protections apply. This happened on a real kettle; reserve its address in your router. |
 | **Dangerous console commands** | Only `ss S_Heat`, `ss S_Off` and `setsetting schedon 0` can be sent. Commands that drive the heater directly (`heaton`, `warmon`, `gpioset` and others), wipe settings, change Wi-Fi or touch firmware are refused before anything leaves your computer. |
 | **Bad values** | Targets are limited to 40-100 °C, hold to 0/15/30/45/60, chime to 0-10, altitude to 0-3000 m. Invalid values never reach the kettle. |
+| **Reheating after running dry** | After a stop for running dry (`S_NoWater` or too fast a rise), `kettle.water` reads `likely_empty` and heating is refused (`SafetyError`) until the kettle has been lifted off its base, which refilling it involves. See [Water](#water). |
 | **Silent failures** | Every change is read back. If the kettle doesn't confirm it within a few seconds you get `CommandUncertainError`, and the command is **not** re-sent: replaying a heating command blindly is unsafe. |
 | **Unattended scheduled heating** | The library can disable the kettle's schedule but deliberately cannot enable it. |
 
@@ -33,10 +34,30 @@ library does to prevent that, what it cannot do, and what you should add yoursel
   tool), the kettle carries on as if you had pressed its button: it heats to the target, holds, then
   switches off by its own settings.
 
+## Water
+
+The kettle has no water sensor, so `Kettle.water` keeps a best guess from what has happened since it
+was last filled. Every status read and every `heat()` updates it.
+
+| `kettle.water.state` | When | Heating |
+|---|---|---|
+| `present` | The last heat finished normally and the kettle hasn't been lifted since. The water is still in it. `kettle.water.estimate_l` holds the rough volume. | Allowed. The safest case. |
+| `unknown` | It was lifted since the last heat (refilled, or poured out), or no heat has been seen yet. | Allowed. If it's empty, the kettle's own protection and the watchdog stop it within seconds. |
+| `likely_empty` | The last heat stopped for running dry, and it hasn't been lifted since. | Refused until it is lifted. |
+
+So a kettle that was heated and left on its base can be reheated later. A kettle someone forgot to
+refill gets a few seconds of heat, then a safety stop, and won't be tried again until someone lifts
+it. Lifts are only noticed when the status is read, so keep reading it (`watch()` every few seconds)
+while you rely on the guess. The guess lives in memory and starts at `unknown` each time your program
+starts.
+
+An earlier version of the example required the kettle to have been lifted and put back before each
+heat. That got it backwards: it refused the safest case (water left in an untouched kettle) and let
+through the risky one (lifted, poured out, put back empty).
+
 ## Recommendations for automations
 
-1. **Start heating only when someone is home and the kettle was recently filled.** For example, require
-   that the kettle was lifted and put back (temperature went `nan` and back) since it last heated.
+1. **Start heating only when someone is home,** and tell them if heating was refused or stopped.
 2. **Use `heat()`, not `start_heating()`,** so the watchdog runs.
 3. **Keep hold short.** Hold keeps the element on; 15 minutes is usually enough.
 4. **Notify on `SafetyStop`, `LostContactError`** and `S_NoWater`, and don't retry automatically.

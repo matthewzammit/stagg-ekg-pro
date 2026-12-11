@@ -21,6 +21,7 @@ from .errors import (
 )
 from .models import ClockMode, FirmwareInfo, Language, Schedule, Settings, State, Status, Units
 from .safety import WatchdogLimits, estimate_water_litres
+from .water import Water, WaterTracker
 
 __version__ = "0.1.0"
 
@@ -45,5 +46,7 @@ __all__ = [
     "Units",
     "UnsupportedFirmwareError",
     "WatchdogLimits",
+    "Water",
+    "WaterTracker",
     "estimate_water_litres",
 ]

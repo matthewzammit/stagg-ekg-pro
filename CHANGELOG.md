@@ -11,6 +11,8 @@ First version.
   timeout, restart).
 - `heat()` rides out short losses of contact (30 s by default) and otherwise raises
   `LostContactError`, which says the kettle may still be heating.
+- `Kettle.water`: a best guess at whether there is water (`present`, `unknown`, `likely_empty`).
+  Heating is refused after a dry stop until the kettle has been lifted.
 - Request pacing (one at a time, 1 s apart) and a console-command allowlist.
 - `stagg-ekg` command-line tool.
 - Simulated kettle for tests and development.

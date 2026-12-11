@@ -122,6 +122,7 @@ Main API:
 | `set_target`, `set_units`, `set_hold`, `set_pre_boil`, `set_chime`, `set_altitude`, `set_clock`, `sync_clock`, `set_clock_mode`, `set_language` | Each returns the confirmed `Settings` |
 | `disable_schedule()` | Turn off scheduled heating |
 | `watch(interval)` | Async iterator of `Status` |
+| `water.state` / `water.estimate_l` | Best guess at whether there is water: `present`, `unknown` or `likely_empty` ([how](docs/SAFETY.md#water)) |
 
 Errors: `SafetyError` (refused, nothing sent), `SafetyStop` (stopped mid-heat, kettle switched off),
 `CommandUncertainError` (sent but not confirmed; not retried), `LostContactError` (stopped answering
@@ -139,6 +140,8 @@ In short ([full details](docs/SAFETY.md)):
 - **Switches off** if the kettle is lifted, runs dry, heats implausibly fast, doesn't warm up, runs too
   long, or restarts.
 - **Can't send dangerous commands:** only three console commands are allowed.
+- **Won't retry an empty kettle:** after it runs dry, heating is refused until the kettle has been
+  lifted (to refill it).
 - **Can't detect an empty kettle before heating starts.** There is no water sensor: emptiness is
   caught in the first seconds of heating.
 

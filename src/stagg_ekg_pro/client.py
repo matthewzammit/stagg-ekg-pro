@@ -31,6 +31,7 @@ from .safety import (
     preflight,
 )
 from .transport import DEFAULT_MIN_INTERVAL, DEFAULT_TIMEOUT, HttpTransport
+from .water import WaterTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,6 +69,8 @@ class Kettle:
         self.transport = HttpTransport(
             host, session=session, min_interval=min_interval, timeout=timeout, port=port
         )
+        self.water = WaterTracker()
+        """Best guess at whether there is water, kept up to date by every status read and heat."""
 
     async def __aenter__(self) -> Kettle:
         return self
@@ -81,7 +84,9 @@ class Kettle:
     # ---- reading -------------------------------------------------------------------------------
 
     async def status(self) -> Status:
-        return Status.from_json(await self.transport.get_status_json())
+        status = Status.from_json(await self.transport.get_status_json())
+        self.water.observe(status)
+        return status
 
     async def settings(self) -> Settings:
         return record.decode(await self.transport.get_settings_record())
@@ -217,6 +222,7 @@ class Kettle:
         Prefer `heat()`, which also watches the kettle until it reaches temperature.
         """
         preflight(await self.status())
+        self.water.check_can_heat()
         if target_c is not None:
             await self.set_target(target_c)
             preflight(await self.status())
@@ -257,6 +263,7 @@ class Kettle:
             tripped = watchdog.check(current, time.monotonic())
             if tripped:
                 reason, message = tripped
+                self.water.stopped(reason)
                 await self._switch_off_after_trip()
                 raise SafetyStop(reason, message, current)
             elapsed = time.monotonic() - started_at
@@ -266,12 +273,14 @@ class Kettle:
                 or current.temperature_c >= current.target_c - 0.5
                 or (current.state is State.OFF and elapsed > STATE_CHANGE_TIMEOUT_S)
             ):
-                return HeatResult(
+                result = HeatResult(
                     status=current,
                     seconds=elapsed,
                     peak_rate_c_per_s=watchdog.peak_rate_c_per_s,
                     water_estimate_l=estimate_water_litres(watchdog.peak_rate_c_per_s),
                 )
+                self.water.heated(result.water_estimate_l)
+                return result
 
     async def _status_while_heating(self, last: Status, give_up_after_s: float) -> Status:
         """Read the status, riding out short outages such as the kettle rejoining Wi-Fi."""
