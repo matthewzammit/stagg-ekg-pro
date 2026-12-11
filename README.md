@@ -1,6 +1,7 @@
 # stagg-ekg-pro
 
-**Unofficial, safety-first local control of the Fellow Stagg EKG Pro kettle over Wi-Fi.**
+**Control your Fellow Stagg EKG Pro kettle over Wi-Fi from Python or the command line, with safety
+checks built in.**
 
 Read the water temperature, change every setting, and heat to a temperature from Python or the
 command line, without the cloud or the Fellow app. Built so it can't crash the kettle, won't start
