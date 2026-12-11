@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-11)
+
+- No code changes. Released with a signed build record, which 0.1.1 went out without while
+  Sigstore was down.
+- docs/SAFETY.md records full `heat()` runs on a real kettle, and the minimum water (about 0.1 L)
+  the fast-rise check allows.
+
 ## 0.1.1 (2026-12-11)
 
 - `HeatResult.reached`: a heat that was switched off before reaching its target is no longer
