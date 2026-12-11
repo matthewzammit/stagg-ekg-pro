@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stagg-ekg-pro"
+version = "0.1.0"
+description = "Unofficial, safety-first local control of the Fellow Stagg EKG Pro kettle over Wi-Fi"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.12"
+authors = [{ name = "Matthew Zammit" }]
+keywords = ["fellow", "stagg", "ekg", "kettle", "home-assistant", "iot", "local-control"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Home Automation",
+    "Typing :: Typed",
+]
+dependencies = ["aiohttp>=3.9"]
+
+[project.optional-dependencies]
+discovery = ["zeroconf>=0.132"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+stagg-ekg = "stagg_ekg_pro.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/matthewzammit/stagg-ekg-pro"
+Documentation = "https://github.com/matthewzammit/stagg-ekg-pro/tree/main/docs"
+Issues = "https://github.com/matthewzammit/stagg-ekg-pro/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stagg_ekg_pro"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC"]
