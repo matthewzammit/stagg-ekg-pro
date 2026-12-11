@@ -13,6 +13,19 @@ class KettleTimeoutError(KettleConnectionError):
     """The kettle did not answer in time."""
 
 
+class LostContactError(KettleConnectionError):
+    """Contact with the kettle was lost while it was heating, and did not come back in time.
+
+    The kettle may still be heating. Its own protections still apply (it switches off when it runs
+    dry and ends the hold on its own timer), but this library is no longer watching it. `status` is
+    the last reading received.
+    """
+
+    def __init__(self, message: str, status=None) -> None:
+        super().__init__(message)
+        self.status = status
+
+
 class InvalidResponseError(KettleError):
     """The kettle answered with something this library cannot parse."""
 

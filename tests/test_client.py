@@ -1,11 +1,12 @@
 """End-to-end tests against the simulated kettle in stagg_ekg_pro.fake."""
 
+import asyncio
 import time
 
 import pytest
 from aiohttp.test_utils import TestServer
 
-from stagg_ekg_pro import ClockMode, Kettle, SafetyError, SafetyStop, Units, WatchdogLimits
+from stagg_ekg_pro import ClockMode, Kettle, LostContactError, SafetyError, SafetyStop, Units, WatchdogLimits
 from stagg_ekg_pro.fake import FakeKettle
 
 FAST = 0.05  # request spacing for tests; the real default is 1 s
@@ -92,6 +93,38 @@ async def test_lifting_mid_heat_stops(client, fake):
     with pytest.raises(SafetyStop) as stop:
         await client.heat(95, limits=WatchdogLimits(max_rise_c_per_s=1000), on_update=lift)
     assert stop.value.reason == "lifted"
+
+
+def _drop_wifi_once(fake, *, at_c: float, for_s: float | None):
+    """on_update hook: take the fake kettle offline once it passes at_c, back online after for_s."""
+
+    def hook(status):
+        if fake.offline or status.temperature_c < at_c or getattr(hook, "done", False):
+            return
+        hook.done = True
+        fake.offline = True
+        if for_s is not None:
+            asyncio.get_running_loop().call_later(for_s, setattr, fake, "offline", False)
+
+    return hook
+
+
+async def test_heat_rides_out_a_short_outage(client, fake):
+    # Seen on the real kettle: it rejoined Wi-Fi mid-heat and was unreachable for a while.
+    hook = _drop_wifi_once(fake, at_c=30, for_s=2.5)
+    limits = WatchdogLimits(max_rise_c_per_s=1000, lost_contact_after_s=10)
+    result = await client.heat(50, limits=limits, on_update=hook)
+    assert hook.done
+    assert result.status.temperature_c >= 49.5
+
+
+async def test_heat_gives_up_after_a_long_outage(client, fake):
+    hook = _drop_wifi_once(fake, at_c=30, for_s=None)
+    limits = WatchdogLimits(max_rise_c_per_s=1000, lost_contact_after_s=2)
+    with pytest.raises(LostContactError) as lost:
+        await client.heat(95, limits=limits, on_update=hook)
+    assert lost.value.status.temperature_c >= 30  # the last reading before contact was lost
+    assert fake.state == "S_Heat"  # nothing could switch it off: the error says so
 
 
 async def test_pacing_keeps_the_kettle_from_rebooting(fake):

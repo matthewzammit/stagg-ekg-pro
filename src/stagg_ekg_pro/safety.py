@@ -99,6 +99,9 @@ class WatchdogLimits:
     no_rise_after_s: float = 90.0
     min_rise_c: float = 2.0
     max_duration_s: float = 15 * 60
+    lost_contact_after_s: float = 30.0
+    """How long heat() keeps retrying when the kettle stops answering (for example, while it rejoins
+    Wi-Fi) before giving up with LostContactError."""
 
 
 @dataclass

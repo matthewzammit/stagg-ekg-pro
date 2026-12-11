@@ -84,6 +84,7 @@ Reached 85.0 °C in 131 s, about 0.4 L of water
 import asyncio
 from stagg_ekg_pro import Kettle, SafetyError, SafetyStop
 
+
 async def main():
     async with Kettle("192.168.1.50") as kettle:
         status = await kettle.status()
@@ -98,10 +99,11 @@ async def main():
         try:
             result = await kettle.heat(85)
             print(f"Ready after {result.seconds:.0f} s")
-        except SafetyError as err:   # refused before heating started
+        except SafetyError as err:  # refused before heating started
             print("Not heating:", err)
-        except SafetyStop as stop:   # stopped while heating; the kettle is off
+        except SafetyStop as stop:  # stopped while heating; the kettle is off
             print("Stopped:", stop.reason, stop)
+
 
 asyncio.run(main())
 ```
@@ -122,7 +124,8 @@ Main API:
 | `watch(interval)` | Async iterator of `Status` |
 
 Errors: `SafetyError` (refused, nothing sent), `SafetyStop` (stopped mid-heat, kettle switched off),
-`CommandUncertainError` (sent but not confirmed; not retried), `KettleConnectionError`,
+`CommandUncertainError` (sent but not confirmed; not retried), `LostContactError` (stopped answering
+mid-heat for 30 s; the kettle may still be heating), `KettleConnectionError`,
 `InvalidResponseError`, `UnsupportedFirmwareError`. All inherit from `KettleError`.
 
 More in [examples/](examples/).

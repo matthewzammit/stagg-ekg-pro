@@ -9,6 +9,8 @@ First version.
   confirmed by reading back.
 - Start and stop heating; `heat()` with a safety watchdog (lifted, no water, too fast, no rise,
   timeout, restart).
+- `heat()` rides out short losses of contact (30 s by default) and otherwise raises
+  `LostContactError`, which says the kettle may still be heating.
 - Request pacing (one at a time, 1 s apart) and a console-command allowlist.
 - `stagg-ekg` command-line tool.
 - Simulated kettle for tests and development.

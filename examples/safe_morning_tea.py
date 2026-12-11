@@ -11,7 +11,7 @@ import asyncio
 import signal
 import sys
 
-from stagg_ekg_pro import Kettle, SafetyError, SafetyStop
+from stagg_ekg_pro import Kettle, LostContactError, SafetyError, SafetyStop
 
 
 async def main(host: str, target: float) -> None:
@@ -42,6 +42,8 @@ async def main(host: str, target: float) -> None:
                     print("Not heating:", err)
                 except SafetyStop as stop:
                     print(f"Safety stop ({stop.reason}): {stop}. The kettle is off.")
+                except LostContactError as err:
+                    print(f"Lost contact: {err}")
                 refilled = False
 
 

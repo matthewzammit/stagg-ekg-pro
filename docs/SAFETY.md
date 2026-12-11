@@ -11,6 +11,7 @@ library does to prevent that, what it cannot do, and what you should add yoursel
 | **Heating with the kettle off its base** | `start_heating()` and `heat()` read the status first and refuse (`SafetyError`) if the temperature reads `nan`, which is how the kettle reports being lifted. |
 | **Heating when the kettle reports no water** | Refused if the state is `S_NoWater`, `S_FAIL`, `S_OTA` or unknown. |
 | **Running dry after starting** | `heat()` watches the kettle every second and switches it off (`SafetyStop`) if: it is lifted; it reports `S_NoWater`; the temperature rises faster than 3 °C/s over 3 s (a filled kettle manages about 0.4-0.8 °C/s); it rises less than 2 °C in 90 s; it is still heating after 15 minutes; or it restarts. |
+| **Losing contact mid-heat** | If the kettle stops answering while `heat()` is watching (for example, it rejoins Wi-Fi and gets a new address), `heat()` keeps retrying for 30 s and carries on if it comes back. If not, it raises `LostContactError` with the last reading: the kettle may still be heating, and only its own protections apply. This happened on a real kettle; reserve its address in your router. |
 | **Dangerous console commands** | Only `ss S_Heat`, `ss S_Off` and `setsetting schedon 0` can be sent. Commands that drive the heater directly (`heaton`, `warmon`, `gpioset` and others), wipe settings, change Wi-Fi or touch firmware are refused before anything leaves your computer. |
 | **Bad values** | Targets are limited to 40-100 °C, hold to 0/15/30/45/60, chime to 0-10, altitude to 0-3000 m. Invalid values never reach the kettle. |
 | **Silent failures** | Every change is read back. If the kettle doesn't confirm it within a few seconds you get `CommandUncertainError`, and the command is **not** re-sent: replaying a heating command blindly is unsafe. |
@@ -38,9 +39,10 @@ library does to prevent that, what it cannot do, and what you should add yoursel
    that the kettle was lifted and put back (temperature went `nan` and back) since it last heated.
 2. **Use `heat()`, not `start_heating()`,** so the watchdog runs.
 3. **Keep hold short.** Hold keeps the element on; 15 minutes is usually enough.
-4. **Notify on `SafetyStop`** and on `S_NoWater`, and don't retry automatically.
+4. **Notify on `SafetyStop`, `LostContactError`** and `S_NoWater`, and don't retry automatically.
 5. **Put the kettle on a separate network** that guests can't reach (see [SECURITY.md](SECURITY.md)).
 6. **Never call the transport directly** to send commands outside the allowlist.
+7. **Reserve the kettle's IP address** in your router (a DHCP reservation), so it can't move mid-heat.
 
 ## Tuning the watchdog
 
@@ -48,11 +50,12 @@ library does to prevent that, what it cannot do, and what you should add yoursel
 from stagg_ekg_pro import WatchdogLimits
 
 limits = WatchdogLimits(
-    max_rise_c_per_s=3.0,   # trip if hotter than this rate over the window
+    max_rise_c_per_s=3.0,  # trip if hotter than this rate over the window
     rate_window_s=3.0,
-    no_rise_after_s=90.0,   # trip if it hasn't warmed min_rise_c by then
+    no_rise_after_s=90.0,  # trip if it hasn't warmed min_rise_c by then
     min_rise_c=2.0,
     max_duration_s=15 * 60,
+    lost_contact_after_s=30.0,  # keep retrying this long if the kettle stops answering
 )
 await kettle.heat(85, limits=limits)
 ```
@@ -64,7 +67,15 @@ the kettle's own.
 
 The test suite (`tests/`) runs these against a simulated kettle that models water, heating, lifting
 and running dry: normal heating, refusing to start off the base, an empty kettle being stopped,
-lifting mid-heat, invalid values never reaching the kettle, and paced requests not rebooting it. On
-the real kettle (firmware 1.2.28) we verified reading, settings writes with read-back, clock sync and
-command refusal, and heated to 85 °C with a prototype of the watchdog. `heat()` itself has not yet
-been run against the real kettle.
+lifting mid-heat, a short and a long loss of contact, invalid values never reaching the kettle, and
+paced requests not rebooting it.
+
+On the real kettle (firmware 1.2.28) we verified reading, settings writes with read-back, clock sync
+and command refusal. `heat()` was run to 85 °C from about 31 °C: the watchdog stayed quiet through
+normal sensor noise (single readings jumping by about 1 °C) while the kettle warmed at roughly
+0.4-0.5 °C/s. At about 61 °C the home network dropped out; the kettle rejoined Wi-Fi with a new IP
+address and stopped answering at the old one.
+That run predates the lost-contact handling: `heat()` ended with a timeout error while the kettle went
+on to 85 °C and held, as designed by its firmware. The retry and `LostContactError` behaviour was
+added in response and is covered by the simulator tests; it hasn't been exercised on the real kettle
+yet. The empty-kettle case is tested only in the simulator, deliberately.

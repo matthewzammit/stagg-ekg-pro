@@ -12,7 +12,15 @@ from datetime import datetime
 import aiohttp
 
 from . import record
-from .errors import CommandUncertainError, KettleError, SafetyError, SafetyStop, UnsupportedFirmwareError
+from .errors import (
+    CommandUncertainError,
+    KettleConnectionError,
+    KettleError,
+    LostContactError,
+    SafetyError,
+    SafetyStop,
+    UnsupportedFirmwareError,
+)
 from .models import ClockMode, FirmwareInfo, Language, Settings, State, Status, Units
 from .safety import (
     HeatWatchdog,
@@ -231,14 +239,19 @@ class Kettle:
 
         Returns when the kettle reaches the target (it then holds or switches off by its own setting).
         Raises SafetyError if heating may not start, or SafetyStop (after switching off) if it was stopped.
+        If the kettle stops answering mid-heat it keeps retrying for `limits.lost_contact_after_s`, then
+        raises LostContactError: the kettle may still be heating, under its own protections only.
         """
+        limits = limits or WatchdogLimits()
         start = await self.status()
         preflight(start)
         await self.start_heating(target_c)
         started_at = time.monotonic()
-        watchdog = HeatWatchdog(start=start, started_at=started_at, limits=limits or WatchdogLimits())
+        watchdog = HeatWatchdog(start=start, started_at=started_at, limits=limits)
+        last = start
         while True:
-            current = await self.status()
+            current = await self._status_while_heating(last, limits.lost_contact_after_s)
+            last = current
             if on_update:
                 on_update(current)
             tripped = watchdog.check(current, time.monotonic())
@@ -259,6 +272,29 @@ class Kettle:
                     peak_rate_c_per_s=watchdog.peak_rate_c_per_s,
                     water_estimate_l=estimate_water_litres(watchdog.peak_rate_c_per_s),
                 )
+
+    async def _status_while_heating(self, last: Status, give_up_after_s: float) -> Status:
+        """Read the status, riding out short outages such as the kettle rejoining Wi-Fi."""
+        lost_since: float | None = None
+        while True:
+            try:
+                current = await self.status()
+            except KettleConnectionError as err:
+                now = time.monotonic()
+                if lost_since is None:
+                    lost_since = now
+                    _LOGGER.warning("Lost contact with the kettle while heating, retrying: %s", err)
+                if now - lost_since >= give_up_after_s:
+                    raise LostContactError(
+                        f"Lost contact with the kettle while it was heating ({err}). It may still be "
+                        "heating under its own protections; check it.",
+                        last,
+                    ) from err
+                await asyncio.sleep(1.0)
+                continue
+            if lost_since is not None:
+                _LOGGER.warning("Contact restored after %.0f s", time.monotonic() - lost_since)
+            return current
 
     async def _switch_off_after_trip(self) -> None:
         try:

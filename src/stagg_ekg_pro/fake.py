@@ -55,6 +55,8 @@ class FakeKettle:
     _requests: deque[float] = field(default_factory=deque)
     requests_served: int = 0
     reboots: int = 0
+    offline: bool = False
+    """While True, every request has its connection dropped, as when the kettle leaves Wi-Fi."""
 
     # ---- physics -------------------------------------------------------------------------------
 
@@ -176,6 +178,10 @@ class FakeKettle:
     def app(self) -> web.Application:
         @web.middleware
         async def pacing_guard(request: web.Request, handler):
+            if self.offline:
+                if request.transport is not None:
+                    request.transport.abort()
+                raise web.HTTPServiceUnavailable(text="offline")
             now = time.monotonic()
             self._requests.append(now)
             while self._requests and now - self._requests[0] > 1.0:

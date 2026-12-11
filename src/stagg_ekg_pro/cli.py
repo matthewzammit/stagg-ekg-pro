@@ -9,7 +9,7 @@ import os
 import sys
 from dataclasses import asdict
 
-from . import Kettle, KettleError, SafetyStop
+from . import Kettle, KettleError, LostContactError, SafetyStop
 from .models import ClockMode, Language, Settings, Status, Units
 
 SETTERS = {
@@ -130,6 +130,9 @@ def main(argv: list[str] | None = None) -> int:
     except SafetyStop as stop:
         print(f"SAFETY STOP ({stop.reason}): {stop} — the kettle was switched off", file=sys.stderr)
         return 2
+    except LostContactError as err:
+        print(f"LOST CONTACT: {err}", file=sys.stderr)
+        return 3
     except KettleError as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
