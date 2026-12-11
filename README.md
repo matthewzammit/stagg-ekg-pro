@@ -114,11 +114,37 @@ to the kettle's HTTP endpoints directly.
 The last rule matters: the kettle accepts commands from anything on the network, and only this
 library's checks keep out the dangerous ones.
 
-**Claude Desktop** needs an MCP server: a small program that runs on your computer and gives Claude
-the kettle's controls as tools. Nothing is hosted. That's coming. claude.ai in a browser and the
-Claude mobile app can't reach devices on your home network; for those, the route will be the
-[Home Assistant](#home-assistant) integration, which will also let Home Assistant's Claude voice
-assistant use the kettle.
+**Claude Desktop** (or any other MCP client) can use the kettle through the included MCP server. It
+runs on your computer, started by Claude Desktop; nothing is hosted. Add this to Claude Desktop's
+config file (Settings → Developer → Edit Config), with your kettle's IP address, and restart it:
+
+```json
+{
+  "mcpServers": {
+    "kettle": {
+      "command": "uvx",
+      "args": [
+        "--from", "stagg-ekg-pro[mcp] @ git+https://github.com/matthewzammit/stagg-ekg-pro",
+        "stagg-ekg-mcp"
+      ],
+      "env": { "STAGG_EKG_HOST": "192.168.1.50" }
+    }
+  }
+}
+```
+
+This needs [uv](https://docs.astral.sh/uv/). Claude gets six tools: `kettle_status`,
+`kettle_settings`, `heat_kettle`, `stop_kettle`, `change_setting` and `sync_kettle_clock`.
+
+- **Heating needs your say-so.** `heat_kettle` refuses unless Claude passes `water_confirmed`, and
+  the server tells Claude to ask you first that the kettle has water and is on its base.
+- **Heating is watched in the background.** A heat takes a few minutes, so `heat_kettle` returns
+  once heating has started; the watchdog keeps running and `kettle_status` reports how it ended.
+  If you quit Claude Desktop mid-heat, the kettle carries on as if you'd pressed its button.
+
+claude.ai in a browser and the Claude mobile app can't reach devices on your home network. For
+those, the route will be the [Home Assistant](#home-assistant) integration, which will also let
+Home Assistant's Claude voice assistant use the kettle.
 
 ## Python
 

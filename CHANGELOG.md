@@ -15,6 +15,8 @@ First version.
   Heating is refused after a dry stop until the kettle has been lifted.
 - Request pacing (one at a time, 1 s apart) and a console-command allowlist.
 - `stagg-ekg` command-line tool.
+- `stagg-ekg-mcp`: an MCP server for Claude Desktop and other MCP clients (`pip install
+  "stagg-ekg-pro[mcp]"`). Heating needs the user's confirmation and is watched in the background.
 - Simulated kettle for tests and development.
 - Protocol, safety, security and compatibility documentation.
 - Tested on a Stagg EKG Pro running firmware 1.2.28.

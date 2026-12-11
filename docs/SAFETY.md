@@ -65,6 +65,14 @@ through the risky one (lifted, poured out, put back empty).
 6. **Never call the transport directly** to send commands outside the allowlist.
 7. **Reserve the kettle's IP address** in your router (a DHCP reservation), so it can't move mid-heat.
 
+## Through an AI assistant
+
+The MCP server (`stagg-ekg-mcp`) gives an assistant such as Claude the same checks, plus two of its
+own: `heat_kettle` refuses unless the assistant confirms the user said the kettle has water and is
+on its base, and the server's instructions tell it to ask first and not to retry after a refusal
+or safety stop. The heat watchdog runs in the server's background for as long as the server runs.
+The assistant can't reach the kettle's console or any command outside the allowlist.
+
 ## Tuning the watchdog
 
 ```python

@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.12"
 authors = [{ name = "Matthew Zammit" }]
-keywords = ["fellow", "stagg", "ekg", "kettle", "home-assistant", "iot", "local-control"]
+keywords = ["fellow", "stagg", "ekg", "kettle", "home-assistant", "iot", "local-control", "mcp", "claude"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
@@ -26,10 +26,12 @@ dependencies = ["aiohttp>=3.9"]
 
 [project.optional-dependencies]
 discovery = ["zeroconf>=0.132"]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+mcp = ["mcp>=2.3,<3"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "mcp>=2.3,<3"]
 
 [project.scripts]
 stagg-ekg = "stagg_ekg_pro.cli:main"
+stagg-ekg-mcp = "stagg_ekg_pro.mcp_server:main"
 
 [project.urls]
 Homepage = "https://github.com/matthewzammit/stagg-ekg-pro"
