@@ -114,9 +114,11 @@ to the kettle's HTTP endpoints directly.
 The last rule matters: the kettle accepts commands from anything on the network, and only this
 library's checks keep out the dangerous ones.
 
-**Claude Desktop and claude.ai** need an MCP server, a small adapter that gives Claude the kettle's
-controls as tools. That's coming, along with the [Home Assistant](#home-assistant) integration,
-which will also let Home Assistant's Claude voice assistant use the kettle.
+**Claude Desktop** needs an MCP server: a small program that runs on your computer and gives Claude
+the kettle's controls as tools. Nothing is hosted. That's coming. claude.ai in a browser and the
+Claude mobile app can't reach devices on your home network; for those, the route will be the
+[Home Assistant](#home-assistant) integration, which will also let Home Assistant's Claude voice
+assistant use the kettle.
 
 ## Python
 
