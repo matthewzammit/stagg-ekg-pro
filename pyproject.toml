@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "stagg-ekg-pro"
 version = "0.1.0"
-description = "Control your Fellow Stagg EKG Pro kettle over Wi-Fi from Python or the command line, with safety checks built in"
+description = "Control your Fellow Stagg EKG Pro over your own Wi-Fi"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
