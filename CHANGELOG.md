@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-11)
 
 - `HeatResult.reached`: a heat that was switched off before reaching its target is no longer
   reported as reached, in the command line, the MCP server or the result itself.

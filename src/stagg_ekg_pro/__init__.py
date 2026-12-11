@@ -23,7 +23,7 @@ from .models import ClockMode, FirmwareInfo, Language, Schedule, Settings, State
 from .safety import WatchdogLimits, estimate_water_litres
 from .water import Water, WaterTracker
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "ClockMode",
