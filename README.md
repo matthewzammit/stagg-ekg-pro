@@ -15,6 +15,9 @@ It's made for a kettle, so safety comes first. It won't heat the kettle when it'
 it switches the kettle off if someone lifts it or it runs dry. It also sends requests slowly enough
 not to crash it.
 
+Using Home Assistant? [ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro) puts
+the kettle on your dashboards, built on this library.
+
 > Not affiliated with or endorsed by Fellow Industries. It uses commands Fellow doesn't publish, so
 > a firmware update could break it. Read [docs/SAFETY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md) before you automate a
 > kettle.
@@ -48,13 +51,15 @@ After every change, it reads the kettle again to check the change stuck.
 
 ## Home Assistant
 
-**Coming soon.** A Home Assistant integration you can install through HACS, with two dashboard
-cards: one with every control, and a simple one that looks like the kettle's own screen.
+[ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro) puts the kettle in Home
+Assistant, with the same safety checks as this library. Home Assistant finds the kettle on your
+network by itself, and two dashboard cards come with it: one that looks like the kettle's own
+screen, and one with every control. Install it through [HACS](https://hacs.xyz) as a custom
+repository; the steps are in its README.
 
-In the meantime, [stagg-ekg-plus-ha](https://github.com/bramboe/stagg-ekg-plus-ha) by Bram Boersma
-is a good local integration for the EKG Pro over Wi-Fi or Bluetooth, and it's actively maintained.
-[StaggAssistant](https://github.com/fabiankirchen/staggassistant) is another Wi-Fi option. Both
-install through HACS as custom repositories. Neither is part of this project, and their safety
+[stagg-ekg-plus-ha](https://github.com/bramboe/stagg-ekg-plus-ha) by Bram Boersma (Wi-Fi or
+Bluetooth) and [StaggAssistant](https://github.com/fabiankirchen/staggassistant) (Wi-Fi) are other
+Home Assistant integrations for this kettle. Neither is part of this project, and their safety
 checks are different from this library's.
 
 ## Install
@@ -147,8 +152,8 @@ This needs [uv](https://docs.astral.sh/uv/). Claude gets six tools: `kettle_stat
   If you quit Claude Desktop mid-heat, the kettle carries on as if you'd pressed its button.
 
 claude.ai in a browser and the Claude mobile app can't reach devices on your home network. For
-those, the route will be the [Home Assistant](#home-assistant) integration, which will also let
-Home Assistant's Claude voice assistant use the kettle.
+those, use the [Home Assistant](#home-assistant) integration, then control the kettle from the
+Home Assistant app on your phone.
 
 ## Python
 
