@@ -18,7 +18,9 @@ not to crash it.
 **Works with Home Assistant.** Our own integration, [ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro),
 puts the kettle on your dashboards and in your automations. [More below](#home-assistant).
 
-> Not affiliated with or endorsed by Fellow Industries. It uses commands Fellow doesn't publish, so
+> Not affiliated with or endorsed by Fellow Industries. "Fellow", "Stagg" and "EKG" are their
+> trademarks, and the kettle photo in the header is Fellow's own product image, used only to show
+> which kettle this works with. It uses commands Fellow doesn't publish, so
 > a firmware update could break it. Read [docs/SAFETY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md) before you automate a
 > kettle.
 
@@ -269,5 +271,10 @@ See [THIRD_PARTY_NOTICES.md](https://github.com/matthewzammit/stagg-ekg-pro/blob
 
 ## License
 
-[MIT](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/LICENSE). "Fellow", "Stagg" and "EKG" are trademarks of Fellow Industries, used here only to
-describe compatibility.
+[MIT](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/LICENSE), for our code and docs only.
+
+"Fellow", "Stagg" and "EKG" are trademarks of Fellow Industries, Inc. The kettle in the header
+images and the social preview is Fellow's product photo, © Fellow Industries, Inc. Both remain
+Fellow's property, are used here only to say which kettle this works with, and are not covered by
+the MIT licence. If you're from Fellow and would like anything changed, please
+[open an issue](https://github.com/matthewzammit/stagg-ekg-pro/issues).

@@ -17,6 +17,16 @@ Also credited: the contributors to the Home Assistant community thread
 including Murp, Dvvarf, breiflabb and Willmac16. A second settings sample used in our tests was
 posted in [thread 653995](https://community.home-assistant.io/t/fellow-stagg-ekg-pro-kettle-espressif-integration/653995).
 
+## Fellow's trademarks and images
+
+"Fellow", "Stagg" and "EKG" are trademarks of Fellow Industries, Inc. The kettle photo in
+`assets/banner-dark.png`, `assets/banner-light.png` and `assets/social-preview.png` is Fellow's
+product image, © Fellow Industries, Inc. They are used only to identify the kettle this library
+works with, remain Fellow's property, and are not covered by this project's MIT licence. This
+project is not affiliated with or endorsed by Fellow.
+
+## MIT licence
+
 The MIT licence text, which applies to each project above:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
