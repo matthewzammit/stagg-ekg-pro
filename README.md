@@ -15,8 +15,8 @@ It's made for a kettle, so safety comes first. It won't heat the kettle when it'
 it switches the kettle off if someone lifts it or it runs dry. It also sends requests slowly enough
 not to crash it.
 
-Using Home Assistant? [ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro) puts
-the kettle on your dashboards, built on this library.
+**Works with Home Assistant.** Our own integration, [ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro),
+puts the kettle on your dashboards and in your automations. [More below](#home-assistant).
 
 > Not affiliated with or endorsed by Fellow Industries. It uses commands Fellow doesn't publish, so
 > a firmware update could break it. Read [docs/SAFETY.md](https://github.com/matthewzammit/stagg-ekg-pro/blob/main/docs/SAFETY.md) before you automate a
@@ -51,16 +51,27 @@ After every change, it reads the kettle again to check the change stuck.
 
 ## Home Assistant
 
-[ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro) puts the kettle in Home
-Assistant, with the same safety checks as this library. Home Assistant finds the kettle on your
-network by itself, and two dashboard cards come with it: one that looks like the kettle's own
-screen, and one with every control. Install it through [HACS](https://hacs.xyz) as a custom
-repository; the steps are in its README.
+We also make the Home Assistant integration:
+**[ha-stagg-ekg-pro](https://github.com/matthewzammit/ha-stagg-ekg-pro)**. It's built on this
+library, so every heat started from Home Assistant gets the same safety checks.
 
-[stagg-ekg-plus-ha](https://github.com/bramboe/stagg-ekg-plus-ha) by Bram Boersma (Wi-Fi or
-Bluetooth) and [StaggAssistant](https://github.com/fabiankirchen/staggassistant) (Wi-Fi) are other
-Home Assistant integrations for this kettle. Neither is part of this project, and their safety
-checks are different from this library's.
+- Home Assistant finds the kettle on your network by itself.
+- Heat it from a dashboard, an automation, your phone or a voice assistant.
+- Three dashboard cards come with it: the kettle's own screen, a brew card for a tablet, and one
+  with every setting.
+- Get a notification on your phone when the water's ready.
+
+Install it through [HACS](https://hacs.xyz) as a custom repository. The steps are in
+[its README](https://github.com/matthewzammit/ha-stagg-ekg-pro#install).
+
+<img src="https://raw.githubusercontent.com/matthewzammit/ha-stagg-ekg-pro/main/assets/screenshots/dashboard.png" alt="A Home Assistant dashboard with the brew card heating to 94 °C, the card with every setting, a water temperature graph and the round screen card" width="100%">
+
+<table>
+  <tr>
+    <td width="70%"><img src="https://raw.githubusercontent.com/matthewzammit/ha-stagg-ekg-pro/main/assets/screenshots/tablet.png" alt="The brew card on a tablet, next to a water temperature graph"></td>
+    <td width="30%"><img src="https://raw.githubusercontent.com/matthewzammit/ha-stagg-ekg-pro/main/assets/screenshots/phone.png" alt="The brew card in the Home Assistant app on a phone"></td>
+  </tr>
+</table>
 
 ## Install
 
@@ -91,16 +102,9 @@ stagg-ekg watch           # print the status every 5 s
 stagg-ekg --json status   # machine-readable
 ```
 
-Example:
+A real heat on the kettle:
 
-```text
-$ stagg-ekg heat 85
-Heating. Ctrl+C stops watching but leaves the kettle heating normally.
-   26.8 °C  S_Heat
-   ...
-   85.0 °C  S_Hold
-Reached 85.0 °C in 131 s, about 0.4 L of water
-```
+<img src="https://raw.githubusercontent.com/matthewzammit/stagg-ekg-pro/main/assets/terminal-heat.png" alt="stagg-ekg heat 85: the water climbs from 39 °C to 85.8 °C, then: Reached 85.8 °C in 52 s, about 0.1 L of water" width="640">
 
 ## Use it from Claude
 
