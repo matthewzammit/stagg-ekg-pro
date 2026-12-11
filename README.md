@@ -17,6 +17,7 @@ it off its base, and switches it off if it runs dry.
 - [Home Assistant](#home-assistant)
 - [Install](#install)
 - [Command line](#command-line)
+- [Use it from Claude](#use-it-from-claude)
 - [Python](#python)
 - [Safety](#safety)
 - [Compatibility](#compatibility)
@@ -91,6 +92,31 @@ Heating. Ctrl+C stops watching but leaves the kettle heating normally.
    85.0 °C  S_Hold
 Reached 85.0 °C in 131 s, about 0.4 L of water
 ```
+
+## Use it from Claude
+
+**Claude Code** works today: it can run the `stagg-ekg` command for you. Install the library, set
+`STAGG_EKG_HOST`, then ask in plain words:
+
+- "What's the kettle at?"
+- "Heat the kettle to 85 °C."
+- "Set the hold time to 30 minutes."
+
+Claude Code asks before running each command unless you've allowed it, and every safety check above
+still applies. To set some ground rules, add this to your `CLAUDE.md`:
+
+```markdown
+Kettle: control it only with the `stagg-ekg` command (STAGG_EKG_HOST is set). Before
+`stagg-ekg heat`, ask me to confirm the kettle has water and is on its base. Never send requests
+to the kettle's HTTP endpoints directly.
+```
+
+The last rule matters: the kettle accepts commands from anything on the network, and only this
+library's checks keep out the dangerous ones.
+
+**Claude Desktop and claude.ai** need an MCP server, a small adapter that gives Claude the kettle's
+controls as tools. That's coming, along with the [Home Assistant](#home-assistant) integration,
+which will also let Home Assistant's Claude voice assistant use the kettle.
 
 ## Python
 
