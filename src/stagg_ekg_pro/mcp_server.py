@@ -120,7 +120,9 @@ def build_server(kettle_factory: Callable[[], Kettle], limits: WatchdogLimits | 
         if err is None:
             result = task.result()
             temp = result.status.temperature_c
-            if result.reached:
+            if result.boiled:
+                message = f"Boiled at {temp:.1f} °C after {result.seconds:.0f} s and switched off."
+            elif result.reached:
                 message = f"Reached {temp:.1f} °C in {result.seconds:.0f} s."
             else:
                 message = f"Switched off at {temp:.1f} °C, before reaching the target."
@@ -174,6 +176,8 @@ def build_server(kettle_factory: Callable[[], Kettle], limits: WatchdogLimits | 
     )
     async def heat_kettle(target_c: float, water_confirmed: bool) -> dict[str, Any]:
         """Heat to target_c (40-100 °C) with the safety watchdog running.
+
+        100 means boil: the target is lowered to the boiling point for the kettle's altitude setting.
 
         Only call this after the user has confirmed, in this conversation, that the kettle has water
         and is on its base; pass water_confirmed=true to say so. Returns once heating has started;
@@ -229,7 +233,8 @@ def build_server(kettle_factory: Callable[[], Kettle], limits: WatchdogLimits | 
     async def change_setting(setting: Setting, value: str) -> dict[str, Any]:
         """Change one setting; the kettle is read back to confirm it took.
 
-        target_c: 40-100. hold_minutes: 0, 15, 30, 45 or 60. units: C or F. chime_volume: 0-10.
+        target_c: 40-100, lowered to boiling at the altitude setting. hold_minutes: 0, 15, 30, 45
+        or 60. units: C or F. chime_volume: 0-10.
         pre_boil: on or off. altitude_m: 0-3000, in 30 m steps.
         """
         k = get_kettle()

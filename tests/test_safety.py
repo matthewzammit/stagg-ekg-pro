@@ -1,7 +1,10 @@
+import csv
+from pathlib import Path
+
 import pytest
 
 from stagg_ekg_pro.errors import SafetyError
-from stagg_ekg_pro.models import State, Status
+from stagg_ekg_pro.models import State, Status, boiling_point_c
 from stagg_ekg_pro.safety import (
     DANGEROUS_COMMANDS,
     HeatWatchdog,
@@ -105,3 +108,52 @@ def test_no_rise_and_timeout():
 def test_water_estimate():
     assert estimate_water_litres(0.7) == pytest.approx(0.41, abs=0.01)
     assert estimate_water_litres(0) is None
+
+
+BOIL = Path(__file__).parent / "fixtures" / "boil-120m-20261222.csv"
+
+
+def boiled_at(wd, readings, boiling_point):
+    for t, s in readings:
+        assert wd.check(s, t) is None
+        if wd.boiling(s, t, boiling_point):
+            return t, s.temperature_c
+    return None
+
+
+def test_a_real_boil_is_noticed():
+    """Recorded from a kettle set to 99.5 °C at 120 m: it boiled at 97.4-97.8 °C and never got there."""
+    with BOIL.open() as f:
+        rows = [(float(r["seconds"]), float(r["temperature_c"])) for r in csv.DictReader(f)]
+    readings = [(t, status(c, "S_Heat", target=99.57)) for t, c in rows]
+    wd = HeatWatchdog(start=readings[0][1], started_at=0)
+    seconds, temp = boiled_at(wd, readings, boiling_point_c(120))
+    assert 70 < seconds < 95  # the reading levels off about 75 s in
+    assert temp > 97.4
+
+
+@pytest.mark.parametrize(
+    "readings",
+    [
+        pytest.param([(t, 60 + 0.4 * t) for t in range(95)], id="still climbing"),
+        pytest.param([(t, 80.0) for t in range(60)], id="level, but far from boiling"),
+        pytest.param([(t, 96 + max(0, t - 10) * 0.2) for t in range(25)], id="slow start with hot water"),
+        pytest.param([(t, 96 + 0.05 * t) for t in range(70)], id="creeping up with a full kettle"),
+    ],
+)
+def test_heating_is_not_mistaken_for_boiling(readings):
+    wd = HeatWatchdog(start=status(readings[0][1]), started_at=0)
+    assert boiled_at(wd, [(t, status(c, "S_Heat", target=100)) for t, c in readings], 100) is None
+
+
+def test_holding_is_not_boiling():
+    wd = HeatWatchdog(start=status(97), started_at=0)
+    assert boiled_at(wd, [(t, status(97, "S_Hold", target=97)) for t in range(60)], 100) is None
+
+
+@pytest.mark.parametrize(
+    ("metres", "expected"),
+    [(0, 100), (120, 99.57), (420, 98.49), (1500, 94.6), (3000, 89.2)],
+)
+def test_boiling_point_matches_the_kettle(metres, expected):
+    assert boiling_point_c(metres) == pytest.approx(expected, abs=0.01)

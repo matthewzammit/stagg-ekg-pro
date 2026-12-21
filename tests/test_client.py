@@ -5,7 +5,16 @@ import time
 
 import pytest
 
-from stagg_ekg_pro import ClockMode, Kettle, LostContactError, SafetyError, SafetyStop, Units, WatchdogLimits
+from stagg_ekg_pro import (
+    ClockMode,
+    CommandUncertainError,
+    Kettle,
+    LostContactError,
+    SafetyError,
+    SafetyStop,
+    Units,
+    WatchdogLimits,
+)
 
 
 async def test_status_and_settings(client, fake):
@@ -132,3 +141,46 @@ async def test_pacing_keeps_the_kettle_from_rebooting(fake):
 async def test_disable_schedule(client, fake):
     fake.schedule_enabled = True
     assert not (await client.disable_schedule()).schedule.enabled
+
+
+# The simulator heats 20 times faster than real time, so shorten the boil timings to match.
+BOIL_LIMITS = {"max_rise_c_per_s": 1000, "boil_window_s": 0.5, "boil_not_before_s": 1.0}
+
+
+async def test_target_is_lowered_to_the_kettles_maximum(client, fake):
+    fake.altitude_m = 1500
+    settings = await client.set_target(100)
+    assert settings.max_target_c == 94.5
+    assert settings.target_c == pytest.approx(94.5, abs=0.3)
+    await client.set_altitude(0)  # the new maximum applies straight away
+    assert (await client.set_target(100)).target_c == 100
+
+
+async def test_boiling_below_the_target_ends_the_heat(client, fake):
+    fake.altitude_m, fake.boil_reading_c, fake.temperature_c = 120, 97.8, 80
+    result = await client.heat(100, limits=WatchdogLimits(**BOIL_LIMITS))
+    assert result.boiled and result.reached
+    assert fake.state == "S_Off"
+    assert client.water.state.value == "present"
+
+
+async def test_boiling_switch_off_is_retried(client, fake, monkeypatch):
+    fake.boil_reading_c, fake.temperature_c = 97.8, 80
+    real, calls = client.stop_heating, []
+
+    async def flaky():
+        calls.append(1)
+        if len(calls) == 1:
+            raise CommandUncertainError("not confirmed")
+        return await real()
+
+    monkeypatch.setattr(client, "stop_heating", flaky)
+    result = await client.heat(100, limits=WatchdogLimits(**BOIL_LIMITS))
+    assert result.boiled and len(calls) == 2 and fake.state == "S_Off"
+
+
+async def test_a_target_the_sensor_reaches_still_holds(client, fake):
+    fake.boil_reading_c, fake.temperature_c = 97.8, 80
+    result = await client.heat(95, limits=WatchdogLimits(**BOIL_LIMITS))
+    assert result.reached and not result.boiled
+    assert fake.state in ("S_Hold", "S_Heat")

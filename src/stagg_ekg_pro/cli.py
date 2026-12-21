@@ -13,7 +13,7 @@ from . import Kettle, KettleError, LostContactError, SafetyStop
 from .models import ClockMode, Language, Settings, Status, Units
 
 SETTERS = {
-    "target": ("set_target", float, "°C, 40-100"),
+    "target": ("set_target", float, "°C, 40 up to boiling (100 or less, by altitude)"),
     "units": ("set_units", lambda v: Units(v.upper()), "C or F"),
     "hold": ("set_hold", int, "minutes: 0, 15, 30, 45, 60"),
     "chime": ("set_chime", int, "0-10"),
@@ -96,7 +96,9 @@ async def _run(args: argparse.Namespace) -> int:
             )
             est = f", about {result.water_estimate_l:.1f} L of water" if result.water_estimate_l else ""
             temp, secs = result.status.temperature_c, result.seconds
-            if result.reached:
+            if result.boiled:
+                print(f"Boiled at {temp:.1f} °C after {secs:.0f} s and switched off{est}")
+            elif result.reached:
                 print(f"Reached {temp:.1f} °C in {secs:.0f} s{est}")
             else:
                 target = result.status.target_c

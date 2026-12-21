@@ -102,6 +102,13 @@ class WatchdogLimits:
     lost_contact_after_s: float = 30.0
     """How long heat() keeps retrying when the kettle stops answering (for example, while it rejoins
     Wi-Fi) before giving up with LostContactError."""
+    boil_window_s: float = 10.0
+    """Water that is still being heated but has stopped getting warmer for this long is boiling."""
+    boil_max_rise_c: float = 0.3
+    boil_not_before_s: float = 20.0
+    """The reading also stays level for about 10 s after the heat starts, so don't judge too early."""
+    boil_margin_c: float = 4.0
+    """How far below the boiling point the kettle's sensor may read while the water boils."""
 
 
 @dataclass
@@ -134,7 +141,8 @@ class HeatWatchdog:
 
         assert status.temperature_c is not None
         self._history.append((now, status.temperature_c))
-        self._history = [(t, c) for t, c in self._history if now - t <= max(self.limits.rate_window_s, 30)]
+        keep_s = max(self.limits.rate_window_s, self.limits.boil_window_s * 2, 30)
+        self._history = [(t, c) for t, c in self._history if now - t <= keep_s]
         window = [(t, c) for t, c in self._history if now - t <= self.limits.rate_window_s + 0.5]
         if len(window) >= 2 and window[-1][0] - window[0][0] >= self.limits.rate_window_s * 0.6:
             rate = (window[-1][1] - window[0][1]) / (window[-1][0] - window[0][0])
@@ -155,6 +163,21 @@ class HeatWatchdog:
         if elapsed > self.limits.max_duration_s:
             return "timeout", f"Still heating after {elapsed / 60:.0f} minutes"
         return None
+
+    def boiling(self, status: Status, now: float, boiling_point_c: float) -> bool:
+        """True once the temperature has levelled off close to the boiling point with the heat still on.
+
+        The kettle's sensor can read a degree or two low, so boiling water may never show the target:
+        a real kettle set to 99.5 °C levelled off at 97.8 °C and kept boiling. Call after `check()`.
+        """
+        if status.state not in (State.HEAT, State.STARTUP_TO_TEMP) or status.temperature_c is None:
+            return False
+        if now - self.started_at < self.limits.boil_not_before_s:
+            return False
+        if status.temperature_c < boiling_point_c - self.limits.boil_margin_c:
+            return False
+        earlier = [c for t, c in self._history if now - t >= self.limits.boil_window_s]
+        return bool(earlier) and abs(status.temperature_c - earlier[-1]) < self.limits.boil_max_rise_c
 
 
 def estimate_water_litres(rate_c_per_s: float, element_watts: float = 1200.0) -> float | None:

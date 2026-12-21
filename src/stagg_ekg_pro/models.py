@@ -62,6 +62,17 @@ class Language(IntEnum):
     CHINESE_TRADITIONAL = 4
 
 
+BOILING_DROP_C_PER_M = 0.0036
+
+
+def boiling_point_c(altitude_m: float) -> float:
+    """The highest target the kettle heats to at its altitude setting: 100 °C minus 0.36 °C per 100 m.
+
+    This is the kettle's own rule, measured on firmware 1.2.28 at 0, 120, 420, 1500 and 3000 m.
+    """
+    return 100.0 - BOILING_DROP_C_PER_M * altitude_m
+
+
 def f_to_c(f: float) -> float:
     return (f - 32) / 1.8
 
@@ -157,6 +168,16 @@ class Settings:
     revision: int
     """Byte 16: a counter the kettle bumps on every settings change."""
     raw: bytes
+
+    @property
+    def boiling_point_c(self) -> float:
+        """The kettle's own maximum, from its altitude setting."""
+        return boiling_point_c(self.altitude_m)
+
+    @property
+    def max_target_c(self) -> float:
+        """The highest half-degree target at or below the kettle's maximum, such as 99.5 at 120 m."""
+        return math.floor(self.boiling_point_c * 2) / 2
 
 
 @dataclass(frozen=True, slots=True)

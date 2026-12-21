@@ -79,7 +79,7 @@ async def test_kettle_refuses_to_reheat_after_a_dry_stop(fake):
         with pytest.raises(SafetyError, match="refill"):
             await kettle.heat(90)
         assert fake.state == "S_Off"
-        assert fake.requests_served - before == 2  # two status reads, no command sent
+        assert fake.requests_served - before == 1  # one status read, no command sent
 
         fake.on_base = False  # lift it, refill it, put it back
         await kettle.status()

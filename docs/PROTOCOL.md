@@ -67,12 +67,24 @@ returns `400 cannot parse` (✓ 1.2.28). The query string must be sent literally
 | Field | Meaning |
 |---|---|
 | `temp` | Water temperature, °C, two decimals. **A bare `nan`** (not valid JSON) when the kettle is off its base (✓ 1.2.28 shape; `-nan` also reported). Replace it before parsing. |
-| `temp_set` | Target temperature, °C |
+| `temp_set` | Target temperature, °C, never above the kettle's maximum: 100 °C minus 0.36 °C per 100 m of its altitude setting (✓ 1.2.28, see below) |
 | `state` | Operating state, see [§7](#7-states). Mixed case, e.g. `S_Off`, `S_Hold` |
 | `pwm` | Heater controller output: `-10` idle, up to about `110` at full power, about `20` while holding (✓ 1.2.28 for -10 and 20) |
 | `timestamp` | Milliseconds since the kettle booted. A smaller value than last time means it restarted (✓ 1.2.28) |
 
 The temperature is reported in °C regardless of the display units (✓ 1.2.28).
+
+**The maximum.** The settings record keeps whatever target was written, but the kettle heats to
+`temp_set`, which it caps at the boiling point for its altitude setting. With 100 °C written
+(✓ 1.2.28):
+
+| Altitude setting | 0 m | 120 m | 420 m | 1500 m | 3000 m |
+|---|---|---|---|---|---|
+| `temp_set` | 100.00 | 99.57 | 98.49 | 94.60 | 89.20 |
+
+The sensor can read low at the boil, so `temp` may never get there: at 120 m it levelled off at
+97.8 °C while the water boiled, and the state stayed `S_Heat` for the 40 s or so until the target was
+lowered (✓ 1.2.28). Whether the firmware would end that by itself is unknown.
 
 ## 4. Settings record: `GET` / `POST /api`
 

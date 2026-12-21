@@ -19,11 +19,21 @@ from .errors import (
     SafetyStop,
     UnsupportedFirmwareError,
 )
-from .models import ClockMode, FirmwareInfo, Language, Schedule, Settings, State, Status, Units
+from .models import (
+    ClockMode,
+    FirmwareInfo,
+    Language,
+    Schedule,
+    Settings,
+    State,
+    Status,
+    Units,
+    boiling_point_c,
+)
 from .safety import WatchdogLimits, estimate_water_litres
 from .water import Water, WaterTracker
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"
 
 __all__ = [
     "ClockMode",
@@ -48,5 +58,6 @@ __all__ = [
     "WatchdogLimits",
     "Water",
     "WaterTracker",
+    "boiling_point_c",
     "estimate_water_litres",
 ]

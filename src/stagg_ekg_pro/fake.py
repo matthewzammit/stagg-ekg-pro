@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from aiohttp import web
 
 from . import record
-from .models import c_to_f
+from .models import boiling_point_c, c_to_f
 
 HOLD_TEMP_TOLERANCE = 0.5
 
@@ -35,6 +35,8 @@ class FakeKettle:
     units_celsius: bool = True
     pre_boil: bool = False
     altitude_m: int = 0
+    boil_reading_c: float | None = None
+    """What the sensor shows when the water boils, if that is below the target (it can read low)."""
     schedule_enabled: bool = False
     schedule_temp_raw: int = 0x80C0
     schedule_hour: int = 0
@@ -62,7 +64,8 @@ class FakeKettle:
 
     @property
     def target_c(self) -> float:
-        return round((self.target_f - 32) / 1.8, 2)
+        """What `/temp` reports: like the real kettle, never above boiling at the altitude setting."""
+        return round(min((self.target_f - 32) / 1.8, boiling_point_c(self.altitude_m)), 2)
 
     def tick(self) -> None:
         now = time.monotonic()
@@ -72,6 +75,8 @@ class FakeKettle:
         if heating and self.on_base:
             mass = max(self.water_litres, 0.02)  # an empty kettle heats its own metal very fast
             self.temperature_c += self.element_watts * dt / (4186 * mass)
+            if self.boil_reading_c is not None and self.water_litres >= 0.05:
+                self.temperature_c = min(self.temperature_c, self.boil_reading_c)
             if self.water_litres < 0.05 and self.temperature_c > 60:
                 self.state = "S_NoWater"
             elif self.temperature_c >= self.target_c:

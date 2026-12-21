@@ -50,6 +50,8 @@ class HeatResult:
     reached: bool = True
     """False if the kettle was switched off (by its button, the app, or another program) before it
     reached the target."""
+    boiled: bool = False
+    """True if the water boiled before the sensor showed the target; `heat()` then switched it off."""
 
 
 class Kettle:
@@ -74,6 +76,7 @@ class Kettle:
         )
         self.water = WaterTracker()
         """Best guess at whether there is water, kept up to date by every status read and heat."""
+        self._last_settings: Settings | None = None
 
     async def __aenter__(self) -> Kettle:
         return self
@@ -92,7 +95,8 @@ class Kettle:
         return status
 
     async def settings(self) -> Settings:
-        return record.decode(await self.transport.get_settings_record())
+        self._last_settings = record.decode(await self.transport.get_settings_record())
+        return self._last_settings
 
     async def firmware(self) -> FirmwareInfo:
         return FirmwareInfo.from_html(await self.transport.get_root_page())
@@ -128,8 +132,14 @@ class Kettle:
                 raise CommandUncertainError(f"Kettle did not confirm {what} within {VERIFY_TIMEOUT_S:g} s")
 
     async def set_target(self, celsius: float) -> Settings:
-        """Set the target temperature (40-100 °C, half-degree steps). Does not start heating."""
+        """Set the target temperature in half-degree steps, from 40 °C. Does not start heating.
+
+        The most the kettle heats to depends on its altitude setting (`Settings.max_target_c`). A
+        target above that, up to 100 °C, is lowered to it, so 100 always means "boil".
+        """
         target = check_target(celsius)
+        known = self._last_settings or await self.settings()
+        target = min(target, known.max_target_c)
         return await self._write(
             record.write_target(target), lambda s: abs(s.target_c - target) <= 0.6, f"target {target} °C"
         )
@@ -247,6 +257,7 @@ class Kettle:
         """Heat to the target and watch it the whole way, switching off if any safety check trips.
 
         Returns when the kettle reaches the target (it then holds or switches off by its own setting).
+        If the water boils before the sensor shows the target, it is switched off and `boiled` is True.
         Raises SafetyError if heating may not start, or SafetyStop (after switching off) if it was stopped.
         If the kettle stops answering mid-heat it keeps retrying for `limits.lost_contact_after_s`, then
         raises LostContactError: the kettle may still be heating, under its own protections only.
@@ -254,10 +265,13 @@ class Kettle:
         limits = limits or WatchdogLimits()
         start = await self.status()
         preflight(start)
+        self.water.check_can_heat()
+        boiling_point = (await self.settings()).boiling_point_c
         await self.start_heating(target_c)
         started_at = time.monotonic()
         watchdog = HeatWatchdog(start=start, started_at=started_at, limits=limits)
         last = start
+        boiled = False
         while True:
             current = await self._status_while_heating(last, limits.lost_contact_after_s)
             last = current
@@ -273,13 +287,22 @@ class Kettle:
             assert current.temperature_c is not None
             reached = current.holding or current.temperature_c >= current.target_c - 0.5
             switched_off = current.state is State.OFF and elapsed > STATE_CHANGE_TIMEOUT_S
-            if reached or switched_off:
+            if not reached and not boiled:
+                boiled = watchdog.boiling(current, time.monotonic(), boiling_point)
+            if boiled and current.active:
+                try:
+                    current = await self.stop_heating()
+                except (KettleConnectionError, CommandUncertainError) as err:
+                    _LOGGER.warning("The water boils but switching off wasn't confirmed, retrying: %s", err)
+                    continue
+            if reached or switched_off or boiled:
                 result = HeatResult(
                     status=current,
                     seconds=elapsed,
                     peak_rate_c_per_s=watchdog.peak_rate_c_per_s,
                     water_estimate_l=estimate_water_litres(watchdog.peak_rate_c_per_s),
-                    reached=reached,
+                    reached=reached or boiled,
+                    boiled=boiled,
                 )
                 self.water.heated(result.water_estimate_l)
                 return result

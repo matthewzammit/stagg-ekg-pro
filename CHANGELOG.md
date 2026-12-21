@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+- **Boiling now ends the heat.** The kettle's sensor can read a degree or two low, so boiling water
+  may never show a target near the boiling point: a real kettle set to 99.5 °C levelled off at 97.8 °C
+  and kept boiling, with only `heat()`'s 15-minute limit to stop it. `heat()` now notices that the
+  temperature has levelled off close to boiling, switches the kettle off and returns with
+  `HeatResult.boiled` set. Targets the sensor does reach still hold as before.
+- **The maximum target follows the kettle's altitude setting**, as on the kettle itself: 100 °C minus
+  0.36 °C per 100 m, measured on firmware 1.2.28. New: `Settings.boiling_point_c`,
+  `Settings.max_target_c` and `boiling_point_c()`. `set_target()` lowers a higher target to it, so 100
+  always means "boil".
+- The simulated kettle models both.
+
 ## 0.1.2 (2026-12-11)
 
 - No code changes. Like 0.1.1, published without a signed build record while Sigstore had an

@@ -198,9 +198,9 @@ Main API:
 | Method | |
 |---|---|
 | `status()` | `Status`: `temperature_c` (None off base), `target_c`, `state`, `on_base`, `heating`, `holding`, `no_water`, `heater_pwm`, `uptime_ms` |
-| `settings()` | `Settings`: `units`, `target_c`, `hold_minutes`, `pre_boil`, `chime_volume`, `altitude_m`, `clock_hour`, `clock_minute`, `clock_mode`, `language`, `schedule` |
+| `settings()` | `Settings`: `units`, `target_c`, `hold_minutes`, `pre_boil`, `chime_volume`, `altitude_m`, `clock_hour`, `clock_minute`, `clock_mode`, `language`, `schedule`, `max_target_c` (boiling at the altitude setting) |
 | `firmware()` / `check_firmware()` | `FirmwareInfo`; the second raises on unsupported versions |
-| `heat(target_c=None, limits=None, on_update=None)` | Heat with the watchdog; returns `HeatResult` |
+| `heat(target_c=None, limits=None, on_update=None)` | Heat with the watchdog; returns `HeatResult`. Boiling ends the heat and sets `boiled` |
 | `start_heating(target_c=None)` / `stop_heating()` | Lower level; `start_heating` doesn't watch |
 | `set_target`, `set_units`, `set_hold`, `set_pre_boil`, `set_chime`, `set_altitude`, `set_clock`, `sync_clock`, `set_clock_mode`, `set_language` | Each returns the confirmed `Settings` |
 | `disable_schedule()` | Turn off scheduled heating |
